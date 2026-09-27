@@ -1,0 +1,8 @@
+[2026-09-25 23:07:22.164] Aether Browser run() entrypoint started.
+[2026-09-25 23:07:22.612] tauri::Builder setup hook executing.
+[2026-09-25 23:07:22.612] Successfully retrieved window 'main'.
+[2026-09-25 23:07:22.612] Displaying initial active tab: 910ffd6c-9242-49d0-817f-18f21f04fd03 (https://duckduckgo.com)
+[2026-09-25 23:07:22.613] Creating child webview wv_910ffd6c_9242_49d0_817f_18f21f04fd03 with URL https://duckduckgo.com/ at pos LogicalPosition { x: 0.0, y: 84.0 }, size LogicalSize { width: 1280.0, height: 696.0 }
+[2026-09-25 23:07:22.746] Successfully created child webview wv_910ffd6c_9242_49d0_817f_18f21f04fd03.
+[2026-09-25 23:07:22.795] switch_tab invoked: tab_id=910ffd6c-9242-49d0-817f-18f21f04fd03
+[2026-09-25 23:07:22.796] Webview wv_910ffd6c_9242_49d0_817f_18f21f04fd03 bounds updated and shown.
