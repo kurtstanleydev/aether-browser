@@ -5,3 +5,7 @@
 ## Sentry & Audio Subsystems (Sep 28, 2026)
 - Audio sentry dynamic listener for HTMLMediaElement
 - DirectX swapchain flicker elimination via bounds sync
+
+## Release & Telemetry Calibration (Sep 29, 2026)
+- Native Network Shield pre-dispatch filter integration
+- Apple Glass Download Manager streaming pipeline
