@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="src-tauri/icons/128x128@2x.png" alt="Aether Browser" width="96" />
-
-<h1>Aether Browser</h1>
-
-<p><em>Where did your browser's 3 GB of RAM go? Aether takes it back — a ~100 MB desktop browser in Rust, Tauri v2, Svelte 5, and SQLite.</em></p>
+<img src=".github/readme-banner.svg" alt="Aether Browser — ~100 MB RAM Rust and Tauri v2 Browser" width="100%" />
 
 <p>
   <a href="#the-three-lives-of-a-tab">Tab Lifecycle</a>
@@ -17,11 +13,6 @@
 </p>
 
 </div>
-
-```text
-  TYPICAL MULTI-TAB BROWSER   [████████████████████████████████████]  ~2,400 MB RAM
-  AETHER BROWSER (COMPACTED)  [██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]    ~100 MB RAM
-```
 
 ---
 
