@@ -4,12 +4,12 @@
 
 <h1>Aether Browser</h1>
 
-<p><strong>A ~100 MB physical-RAM desktop web browser engineered in Rust, Tauri v2, Svelte 5, and SQLite.</strong></p>
+<p><em>Where did your browser's 3 GB of RAM go? Aether takes it back — a ~100 MB desktop browser in Rust, Tauri v2, Svelte 5, and SQLite.</em></p>
 
 <p>
-  <a href="#memory-compaction-architecture">Memory Engine</a>
+  <a href="#the-three-lives-of-a-tab">Tab Lifecycle</a>
   &nbsp;&middot;&nbsp;
-  <a href="#rust-subsystems--svelte-5-chrome">Subsystems</a>
+  <a href="#rust-core--svelte-5-chrome">Subsystems</a>
   &nbsp;&middot;&nbsp;
   <a href="#keyboard-shortcuts">Shortcuts</a>
   &nbsp;&middot;&nbsp;
@@ -18,37 +18,42 @@
 
 </div>
 
+```text
+  TYPICAL MULTI-TAB BROWSER   [████████████████████████████████████]  ~2,400 MB RAM
+  AETHER BROWSER (COMPACTED)  [██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]    ~100 MB RAM
+```
+
 ---
 
-Modern Chromium-derived browsers routinely consume 1.5–4 GB of RAM with a dozen tabs open. **Aether Browser** pairs a native **Rust / Tauri v2** backend and **Microsoft Edge WebView2** with aggressive Win32 working-set compaction, virtualized tab destruction, a headless background audio sentry, and a liquid-glass **Svelte 5** interface.
+Every modern browser treats 15 open tabs like 15 permanently awake virtual machines. **Aether Browser** pairs a native **Rust / Tauri v2** core and **Microsoft Edge WebView2** with recursive Win32 working-set compaction, ruthless tab virtualization, a headless audio sentry, a native Rust ad/tracker shield, and a liquid-glass **Svelte 5** interface.
 
-## Memory Compaction Architecture
+## The Three Lives of a Tab
+
+1. **Awake (Active Tab)** — Full hardware-accelerated WebView2 surface with Obsidian liquid-glass chrome and subtle Web Audio micro-haptics (`tap`, `click`, `pop`, `snap`).
+2. **Whispering (Dynamic Audio Sentry)** — Switch away from a YouTube mix or podcast and Aether keeps the audio alive, halts GPU rasterization (`wv.hide()`), and compacts its working set down to **~25–35 MB**. The moment playback stops, its memory is reclaimed.
+3. **Asleep (Cold SQLite Tab)** — Silent inactive tabs destroy their WebView2 instance completely (**0.0 MB RAM**), persisting URL, title, and session state in bundled `rusqlite` SQLite WAL until you click back.
 
 ```mermaid
 flowchart TB
-  Root["Aether Root Process (Rust / Tauri v2)"] --> Pool["tab_pool.rs<br/>Tab Lifecycle Manager"]
-  Pool -->|Active Tab| Active["Live WebView2 Surface<br/>Full GPU Rasterization"]
-  Pool -->|Inactive · Playing Audio| Audio["Dynamic Audio Sentry<br/>wv.hide() + Compact (~25–35 MB)"]
-  Pool -->|Inactive · Silent| Cold["Destroyed WebView2 (0.0 MB RAM)<br/>URL & Session Persisted in SQLite WAL"]
+  Host["Aether Host (Rust / Tauri v2)"] --> Pool["tab_pool.rs"]
+  Pool -->|Active| Live["Live WebView2 Surface"]
+  Pool -->|Hidden + Playing Audio| Sentry["Audio Sentry · wv.hide() (~25–35 MB)"]
+  Pool -->|Hidden + Silent| Cold["Destroyed WebView2 (0.0 MB) · Saved in SQLite"]
 
-  Root --> Sampler["memory_sampler.rs<br/>BFS Descendant PID Crawler"]
-  Sampler --> Sweep["Win32 K32EmptyWorkingSet<br/>Trims Manager, GPU, Utility & Renderer PIDs"]
+  Host --> BFS["memory_sampler.rs · BFS Descendant PID Crawler"]
+  BFS --> Trim["Win32 K32EmptyWorkingSet Sweep<br/>Trims Manager, GPU, Utility & Renderer PIDs"]
 ```
 
-- **Zero-Footprint Inactive Tabs:** Silent background tabs close their underlying WebView2 process completely (`0.0 MB` RAM), restoring seamlessly from bundled `rusqlite` SQLite storage when re-selected.
-- **Dynamic Audio Sentry:** Background tabs playing `<audio>` or `<video>` remain alive without GPU compositing (`wv.hide()`), shrinking to `~25–35 MB` until playback ends.
-- **BFS Descendant Sweeps:** Walks the full process tree from the Tauri host through child WebView2 renderer, utility, and GPU processes to invoke `K32EmptyWorkingSet` on schedule and on tab transitions, holding total physical RAM near **~100 MB**.
+## Rust Core & Svelte 5 Chrome
 
-## Rust Subsystems & Svelte 5 Chrome
-
-| Rust Module (`src-tauri/src/`) | Paired UI (`src/components/`) | Responsibility |
+| Rust Subsystem (`src-tauri/src/`) | Svelte 5 Surface (`src/components/`) | What It Powers |
 | :--- | :--- | :--- |
-| `tab_pool.rs` | `TabBar.svelte`, `MediaController.svelte` | Tab virtualization, WebView2 pooling, and headless audio sentry |
-| `memory_sampler.rs` | `Omnibox.svelte` | BFS process-tree RAM telemetry and working-set compaction |
-| `shield.rs` | `ShieldPill.svelte` | Native EasyList/EasyPrivacy navigation blocking (`on_navigation`), client `fetch`/`XHR` guard, cosmetic CSS injection, and live blocked-tracker flyout |
-| `downloads.rs` | `DownloadPill.svelte` | Async `reqwest` chunked streaming downloader with rolling speed/ETA, circular SVG progress ring, and Explorer reveal (`explorer.exe /select`) |
-| `database.rs` & `importer.rs` | `BookmarksBar.svelte`, `AccountManagerModal.svelte` | Bundled SQLite persistence for tabs, history, bookmarks, profiles, and browser imports |
-| `lib.rs` & `main.rs` | `CommandPalette.svelte`, `LandingPage.svelte`, `haptics.ts` | Frameless Obsidian glass chrome, `Ctrl+K` Spotlight palette, and Web Audio micro-haptics (`tap`, `click`, `pop`, `snap`) |
+| `tab_pool.rs` | `TabBar.svelte`, `MediaController.svelte` | Virtualized tab lifecycle and headless background audio sentry |
+| `memory_sampler.rs` | `Omnibox.svelte` | BFS process-tree RAM telemetry and Win32 working-set sweeps |
+| `shield.rs` | `ShieldPill.svelte` | EasyList/EasyPrivacy `on_navigation` blocking, injected `fetch`/`XHR` guard, cosmetic ad-slot hiding, and live tracker counter flyout |
+| `downloads.rs` | `DownloadPill.svelte` | Async `reqwest` chunked downloader with live speed/ETA, circular SVG progress ring, and Explorer reveal (`explorer.exe /select`) |
+| `database.rs` & `importer.rs` | `BookmarksBar.svelte`, `AccountManagerModal.svelte` | Bundled SQLite storage for sessions, history, bookmarks, profiles, and imports |
+| `lib.rs` & `main.rs` | `CommandPalette.svelte`, `LandingPage.svelte`, `haptics.ts` | Frameless glass windowing, `Ctrl+K` Spotlight command palette, and synthesized haptic feedback |
 
 ## Keyboard Shortcuts
 
@@ -63,11 +68,7 @@ flowchart TB
 
 ## Build & Run
 
-### Prerequisites
-- **Windows 10/11** with WebView2 Runtime
-- **Rust** toolchain (`cargo` / `rustc`) and **Node.js 20+**
-
-### Development
+Requires **Windows 10/11** (WebView2), **Rust**, and **Node.js 20+**.
 
 ```bash
 git clone https://github.com/kurtstanleydev/aether-browser.git
@@ -76,7 +77,7 @@ npm install
 npm run tauri dev
 ```
 
-### Release Binary
+Build the optimized release executable (`lto = "thin"`, `opt-level = 3`):
 
 ```powershell
 npm run build
@@ -85,4 +86,4 @@ cargo build --release
 .\target\release\tauri-app.exe
 ```
 
-For deeper notes on the Win32 working-set sweeper and WebView2 lifecycle, read [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Deep dive on the Win32 working-set sweeper and WebView2 lifecycle: [`ARCHITECTURE.md`](ARCHITECTURE.md).
